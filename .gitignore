@@ -7,3 +7,7 @@ __pycache__/
 .venv/
 *.class
 .DS_Store
+cover.out
+lcov.info
+.coverage
+*.egg-info/

@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
       - run: npm install
       - run: npm run build --if-present
       - run: npm test
@@ -66,6 +66,12 @@ jobs:
       - name: Test + coverage (>= 95%)
         run: |
           go test ./... -coverprofile=cover.out
+          # A package of only declarations has no statements to measure, which
+          # the profile reports as 0.0% - not the same as uncovered code.
+          if [ "$(grep -vc '^mode:' cover.out)" -eq 0 ]; then
+            echo "::notice::no executable statements yet; coverage gate not applicable"
+            exit 0
+          fi
           pct=$(go tool cover -func=cover.out | tail -1 | awk '{print $3}' | tr -d '%')
           echo "Go coverage: ${pct:-0}%"
           awk -v p="${pct:-0}" 'BEGIN { exit (p+0 >= 95) ? 0 : 1 }' \
