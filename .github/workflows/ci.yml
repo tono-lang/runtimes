@@ -21,10 +21,10 @@ jobs:
       run:
         working-directory: ts
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
       - run: npm install
       - run: npm run build --if-present
       - run: npm test
@@ -36,7 +36,7 @@ jobs:
       run:
         working-directory: rust
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt, llvm-tools-preview
@@ -57,8 +57,8 @@ jobs:
       run:
         working-directory: go
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: "1.22"
       - run: go build ./...
@@ -66,6 +66,12 @@ jobs:
       - name: Test + coverage (>= 95%)
         run: |
           go test ./... -coverprofile=cover.out
+          # A package of only declarations has no statements to measure, which
+          # the profile reports as 0.0% - not the same as uncovered code.
+          if [ "$(grep -vc '^mode:' cover.out)" -eq 0 ]; then
+            echo "::notice::no executable statements yet; coverage gate not applicable"
+            exit 0
+          fi
           pct=$(go tool cover -func=cover.out | tail -1 | awk '{print $3}' | tr -d '%')
           echo "Go coverage: ${pct:-0}%"
           awk -v p="${pct:-0}" 'BEGIN { exit (p+0 >= 95) ? 0 : 1 }' \
@@ -78,8 +84,8 @@ jobs:
       run:
         working-directory: python
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -e ".[test]" || pip install . pytest pytest-cov ruff
@@ -93,14 +99,14 @@ jobs:
       run:
         working-directory: java
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Detect build system
         id: detect
         run: |
           if [ -f pom.xml ]; then echo "build=maven" >> "$GITHUB_OUTPUT"
           elif [ -f build.gradle ] || [ -f build.gradle.kts ]; then echo "build=gradle" >> "$GITHUB_OUTPUT"
           else echo "build=none" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         if: steps.detect.outputs.build != 'none'
         with:
           distribution: temurin

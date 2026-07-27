@@ -1,5 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "tono-runtime"
 version = "0.0.0"
 description = "Tono runtime (transport per protocol/language)"
 requires-python = ">=3.10"
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-cov", "ruff"]
+
+[tool.setuptools]
+packages = ["tono_runtime"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=tono_runtime"
